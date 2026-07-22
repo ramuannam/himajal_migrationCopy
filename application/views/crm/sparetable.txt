@@ -1,0 +1,229 @@
+<div class="col-4 pt-3">
+                                <table class="table table-bordered">
+                                  <tr>
+                                    <td width="10%">CB110</td>
+                                    <td width="10%">Carbon Filter 10"</td>
+                                    <td >450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB16</td>
+                                    <td>Sediment Filter 10"</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB44</td>
+                                    <td>Alkaline Filter 10"</td>
+                                    <td>1890</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB44</td>
+                                    <td>Sediment Filter 14"</td>
+                                    <td>550</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB44</td>
+                                    <td>Carbon Filter 14"</td>
+                                    <td>550</td>
+                                  </tr>
+                                  <tr>
+                                    <td>FCA01</td>
+                                    <td>Alkaline+Copper Filter14"</td>
+                                    <td>2490</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB46</td>
+                                    <td>Antioxidant Alkaline Filter 14"</td>
+                                    <td>  1990</td>
+                                  </tr>
+                                  <tr>
+                                    <td>R001</td>
+                                    <td>500 TDS Membrane</td>
+                                    <td>990</td>
+                                  </tr>
+                                  <tr>
+                                    <td>R001</td>
+                                    <td>1000 TDS Membrane</td>
+                                    <td>1990</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB61</td>
+                                    <td>2000 TDS Membrane</td>
+                                    <td>2190</td>
+                                  </tr>
+                                  <tr>
+                                    <td>  HJ002</td>
+                                    <td>  3500 TDS Membrane</td>
+                                    <td>  2290</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB43</td>
+                                    <td>Membrnae Housing</td>
+                                    <td>350</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DF30</td>
+                                    <td>PP Spun Candle 10"</td>
+                                    <td>  450</td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>3DF31</td>
+                                    <td>PP Spun Candle 8"</td>
+                                    <td>  450</td>
+                                  </tr>
+                                  <!-- <tr>
+                                    <td>3DF30</td>
+                                    <td>PP Spun Candle 10"</td>
+                                    <td>  450</td>
+                                  </tr> -->
+                                  <tr>
+                                    <td>3DF04</td>
+                                    <td>Consealed Membrane</td>
+                                    <td>  2500</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DF06</td>
+                                    <td>UF Filter 4"</td>
+                                    <td>  499</td>
+                                  </tr>
+                                  <tr>
+                                    <td>HJ0016</td>
+                                    <td>Jumbo Dust Bag Filter</td>
+                                    <td>  999</td>
+                                  </tr>
+                                  <tr>
+                                    <td>6IF02</td>
+                                    <td>Slim wound filter 20"</td>
+                                    <td>  799</td>
+                                  </tr>
+                                  <tr>
+                                    <td>5CF01</td>
+                                    <td>Slim PP Filter 20"</td>
+                                    <td>  799</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB167</td>
+                                    <td>Jumbo Wound Filter 20"</td>
+                                    <td>  999</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DCE08</td>
+                                    <td>FILTER UDF</td>
+                                    <td>  650</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DF08</td>
+                                    <td>FILTER CTO</td>
+                                    <td>  650</td>
+                                  </tr>
+                                </table>
+                              </div>
+                              <div class="col-4 pt-3">
+                                <table class="table table-bordered" style="width:100%">
+                                  <tr>
+                                    <td width="10%">  CB59/822</td>
+                                    <td width="10%">  SMPS/Adaptor 24V 1.5A</td>
+                                    <td>  CB59/822</td>
+                                  </tr>
+                                  <tr>
+                                    <td>  CB60</td>
+                                    <td>SMPS 24V 2.5A</td>
+                                    <td>  1190</td>
+                                  </tr>
+                                  <tr>
+                                    <td>  CB26</td>
+                                    <td>Booster Pump 100GPD</td>
+                                    <td>  2350</td>
+                                  </tr>
+                                  <tr>
+                                    <td>6IE08</td>
+                                    <td>Low Pressure Switch</td>
+                                    <td>  290</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE010</td>
+                                    <td>High Pressure Switch</td>
+                                    <td>  290</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE02</td>
+                                    <td>SV 24V DC</td>
+                                    <td>  449</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DN01</td>
+                                    <td>  Flow Restrictor 450</td>
+                                    <td>249</td>
+                                  </tr>
+                                  <tr>
+                                    <td>  3DE65/60</td>
+                                    <td>FLOAT</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE12</td>
+                                    <td>SMPS</td>
+                                    <td>  450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>  3DE30</td>
+                                    <td> UV Choke</td>
+                                    <td>  450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>UV01</td>
+                                    <td> UV Baral</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB115</td>
+                                    <td>LED Natural</td>
+                                    <td>1999</td>
+                                  </tr>
+
+                                  <tr>
+                                    <td>CB12</td>
+                                    <td>UVC LED Sleek</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB116</td>
+                                    <td>LED Sleek</td>
+                                    <td>650</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE23</td>
+                                    <td>LED Smart</td>
+                                    <td>1999</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE09</td>
+                                    <td>LED Dew</td>
+                                    <td>650</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE020</td>
+                                    <td>TAP - SMART 1pc</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>CB5/3DE81</td>
+                                    <td>TAP - Sleek/Dew</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>3DE44</td>
+                                    <td>Harness Wire</td>
+                                    <td>450</td>
+                                  </tr>
+                                  <tr>
+                                    <td>Fs0722</td>
+                                    <td>Float Switch</td>
+                                    <td>250</td>
+                                  </tr>
+                                  <tr>
+                                    <td colspan="2"><b>SERVICE CHARGE</b></td>
+                                    <td>Rs. 400/-</td>
+                                  </tr>
+                                </table>
+                              </div>

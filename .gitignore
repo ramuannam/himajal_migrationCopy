@@ -1,0 +1,74 @@
+.DS_Store
+
+application/cache/*
+
+application/logs/*
+!application/logs/index.html
+
+!application/*/.htaccess
+application/config/env.php
+
+composer.lock
+tests/mocks/database/ci_test.sqlite
+
+user_guide_src/build/*
+user_guide_src/cilexer/build/*
+user_guide_src/cilexer/dist/*
+user_guide_src/cilexer/pycilexer.egg-info/*
+/vendor/
+
+# IDE Files
+#-------------------------
+/nbproject/
+.idea/*
+.vscode/
+
+## Sublime Text cache files
+*.tmlanguage.cache
+*.tmPreferences.cache
+*.stTheme.cache
+*.sublime-workspace
+*.sublime-project
+/tests/tests/
+/tests/results/
+
+# Runtime/user-generated data - preserve per environment
+/uploads/*
+!/uploads/.gitkeep
+/assets/qrcode/*
+!/assets/qrcode/.gitkeep
+
+# Local/generated artifacts and backups
+*.zip
+*.rar
+*.7z
+*.bak
+*.sql
+*.xlsx
+*.xls
+*.csv
+error_log
+*.log
+
+# Local diagnostics / server-only files
+phpinfo.php
+php.ini
+
+# Scratch/demo folders not needed for application deploy
+/demo/
+/test/
+/assets/images/demo/
+default.php
+
+# Duplicate legacy folders outside the CodeIgniter application folder
+/controllers/
+/models/
+/views/
+
+# Extracted/backup copies found in this tree
+/application/views_o/
+/views/views/
+
+# Third-party package test suites are not needed in deploy
+/application/third_party/PhpSpreadsheet/vendor/**/test/
+/application/third_party/PhpSpreadsheet/vendor/**/tests/
