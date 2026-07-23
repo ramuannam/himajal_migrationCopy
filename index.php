@@ -53,7 +53,17 @@
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+
+//  define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+$environmentConfigFile = __DIR__ . '/application/config/env.php';
+$environmentConfig = file_exists($environmentConfigFile)
+    ? require $environmentConfigFile
+    : [];
+
+define(
+    'ENVIRONMENT',
+    $environmentConfig['environment'] ?? 'production'
+);
 
 /*
  *---------------------------------------------------------------
