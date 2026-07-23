@@ -1,14 +1,15 @@
 .DS_Store
 
 application/cache/*
+!application/cache/.gitkeep
 
 application/logs/*
 !application/logs/index.html
+!application/logs/.gitkeep
 
 !application/*/.htaccess
 application/config/env.php
 
-composer.lock
 tests/mocks/database/ci_test.sqlite
 
 user_guide_src/build/*
@@ -72,3 +73,8 @@ default.php
 # Third-party package test suites are not needed in deploy
 /application/third_party/PhpSpreadsheet/vendor/**/test/
 /application/third_party/PhpSpreadsheet/vendor/**/tests/
+
+# Nested package metadata inside the bundled legacy PhpSpreadsheet copy.
+# The project dependency lock file is the root /composer.lock only.
+/application/third_party/PhpSpreadsheet/vendor/phpdocumentor/reflection-docblock/composer.lock
+/application/third_party/PhpSpreadsheet/vendor/phpspec/prophecy/composer.lock
