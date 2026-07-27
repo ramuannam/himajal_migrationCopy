@@ -401,12 +401,14 @@
       <script src="<?= base_url();?>assets/plugins/modal/ui-modals.js"></script>
   <script>
   $(document).ready(function(){
+   // Load only the cities/districts belonging to the state selected in this CRE form.
    $('#state').change(function(){
     var state_id = $('#state').val();
     if(state_id != '')
     {
      $.ajax({
-      url:"<?php echo base_url(); ?>crm/fetch_city_ajax",
+      // Use the CRE endpoint. The previous CRM endpoint prevented this dropdown from loading.
+      url:"<?php echo base_url(); ?>cre/fetch_city_ajax",
       method:"POST",
       data:{state_id:state_id},
       success:function(data)
@@ -420,17 +422,18 @@
      $('#city').html('<option value="">Select City</option>');
     }
    });
-   x
-  });
+   });
 </script>
 <script>
   $(document).ready(function(){
+   // Refresh the town list whenever the selected state changes.
    $('#state').change(function(){
     var state_id = $('#state').val();
     if(state_id != '')
     {
      $.ajax({
-      url:"<?php echo base_url(); ?>crm/fetch_town_ajax",
+      // Use the CRE endpoint so this request uses the correct panel controller.
+      url:"<?php echo base_url(); ?>cre/fetch_town_ajax",
       method:"POST",
       data:{state_id:state_id},
       success:function(data)
@@ -444,18 +447,19 @@
      $('#town').html('<option value="">Select Town</option>');
     }
    });
-   x
-  });
+   });
 </script>
 
 <script>
   $(document).ready(function(){
+   // Refresh service providers for the selected state when this optional field is present.
    $('#state').change(function(){
     var state_id = $('#state').val();
     if(state_id != '')
     {
      $.ajax({
-      url:"<?php echo base_url(); ?>crm/fetch_sp_ajax",
+      // Use the CRE endpoint instead of the unrelated CRM controller.
+      url:"<?php echo base_url(); ?>cre/fetch_sp_ajax",
       method:"POST",
       data:{state_id:state_id},
       success:function(data)
@@ -469,8 +473,7 @@
      $('#service_pro').html('<option value="">Select Service Provider1</option>');
     }
    });
-   x
-  });
+   });
 </script>
 <script>
                       function toggleInput() {
