@@ -614,6 +614,91 @@ body.login-page, .login-wrapper {
   animation: fadeInUp .5s cubic-bezier(.4,0,.2,1) !important;
 }
 
+/* Modern authentication screens */
+body.himajal-auth {
+  height: 100vh;
+  overflow: hidden;
+  min-height: 100vh;
+  margin: 0;
+  background: #f3f9fd;
+  color: #12334b;
+  font-family: 'Inter', sans-serif;
+}
+.himajal-auth .auth-page,
+.himajal-auth .content-wrapper {
+  height: 100vh;
+  min-height: 100vh;
+  padding: 24px;
+}
+.himajal-auth .content-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 8% 10%, rgba(47, 158, 216, .18), transparent 27rem),
+    radial-gradient(circle at 92% 90%, rgba(47, 158, 216, .13), transparent 25rem), #eaf5fb;
+}
+.himajal-auth .auth-shell {
+  width: min(100%, 515px);
+  overflow: hidden;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 20px 56px rgba(39, 111, 156, .16);
+}
+.himajal-auth .auth-brand-panel {
+  padding: 26px 50px 16px;
+  color: #1f2c43;
+  text-align: center;
+  background: #fff;
+}
+.himajal-auth .auth-brand-panel:after,
+.himajal-auth .auth-brand-panel:before { display: none; }
+.himajal-auth .auth-water-art { display: none; }
+.himajal-auth .auth-brand-content { max-width: none; }
+.himajal-auth .auth-logo { width: min(280px, 100%); height: auto; margin-bottom: 20px; }
+.himajal-auth .auth-brand-panel h1 { margin: 0 0 3px; color: #202c41; font-size: 26px; font-weight: 800; letter-spacing: -.6px; line-height: 1.2; }
+.himajal-auth .auth-brand-panel p { margin: 0; color: #71829e; font-size: 15px; line-height: 1.4; }
+.himajal-auth .auth-role-badge { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 5px 10px; border: 0; border-radius: 99px; background: #eef7fc; color: #0876bb; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.himajal-auth .auth-role-badge i { font-size: 13px; }
+.himajal-auth .auth-form-panel { display: block; padding: 20px 50px 25px; border-top: 1px solid #edf1f6; background: #fff; }
+.himajal-auth .auth-form { width: 100%; }
+.himajal-auth .auth-form h2, .himajal-auth .auth-form .intro { display: none; }
+.himajal-auth .auth-form .form-group { margin-bottom: 16px; }
+.himajal-auth .auth-form label { display: block; margin-bottom: 6px; color: #52637f !important; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.himajal-auth .auth-field { position: relative; }
+.himajal-auth .auth-field > i { position: absolute; z-index: 2; left: 13px; top: 12px; color: #0d6cba; font-size: 15px; pointer-events: none; }
+.himajal-auth .auth-form .form-control { height: 50px !important; padding: 10px 16px 10px 48px !important; border: 1px solid #dce4ef !important; border-radius: 13px !important; background: #fbfcfe !important; color: #24324a !important; box-shadow: none !important; font-size: 16px !important; transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+.himajal-auth .auth-form .form-control:focus { border-color: #0876cc !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(8,118,204,.14) !important; }
+.himajal-auth .auth-form .form-control::placeholder { color: #8a9ab2; }
+.himajal-auth .auth-submit { width: 100%; min-height: 52px; margin-top: 8px; border: 0; border-radius: 12px; background: #0968bf; box-shadow: 0 9px 18px rgba(0,104,193,.24); color: #fff; font-size: 16px; font-weight: 800; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+.himajal-auth .auth-submit:hover, .himajal-auth .auth-submit:focus { background: #075aa6; box-shadow: 0 11px 22px rgba(0,104,193,.3); color: #fff; transform: translateY(-1px); }
+.himajal-auth .auth-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: 12px; }
+.himajal-auth .auth-links a, .himajal-auth .forgot-password { color: #0877bb !important; font-weight: 650; text-decoration: none; }
+.himajal-auth .forgot-password { padding: 0; border: 0; background: none; font-family: inherit; }
+.himajal-auth .auth-copyright { margin: 20px 0 0; color: #91a2bc; font-size: 12px; text-align: center; }
+.himajal-auth .alert { border: 0; border-radius: 10px; font-size: 13px; }
+@media (min-width: 768px) and (max-height: 680px) {
+  .himajal-auth .auth-brand-panel { padding-top: 15px; padding-bottom: 10px; }
+  .himajal-auth .auth-logo { width: min(245px, 100%); margin-bottom: 12px; }
+  .himajal-auth .auth-brand-panel h1 { font-size: 23px; }
+  .himajal-auth .auth-role-badge { margin-top: 6px; }
+  .himajal-auth .auth-form-panel { padding-top: 14px; padding-bottom: 6px; }
+  .himajal-auth .auth-form .form-group { margin-bottom: 12px; }
+  .himajal-auth .auth-form .form-control { height: 46px !important; }
+  .himajal-auth .auth-field > i { top: 11px; }
+  .himajal-auth .auth-submit { min-height: 44px; margin-top: 4px; }
+  .himajal-auth .auth-copyright { margin-top: 5px; font-size: 11px; }
+}
+@media (max-width: 767px) {
+  body.himajal-auth { height: auto; min-height: 100vh; overflow-y: auto; }
+  .himajal-auth .content-wrapper { height: auto; min-height: 100vh; padding: 16px; }
+  .himajal-auth .auth-shell { min-height: auto; border-radius: 22px; }
+  .himajal-auth .auth-brand-panel { padding: 40px 28px 22px; }
+  .himajal-auth .auth-logo { width: min(240px, 100%); margin-bottom: 28px; }
+  .himajal-auth .auth-brand-panel h1 { font-size: 24px; }
+  .himajal-auth .auth-form-panel { padding: 28px 28px 34px; }
+}
+
 /* ── Select2 / Bootstrap-select ─────────────────────────────── */
 .bootstrap-select .btn {
   border: 1.5px solid var(--border) !important;
@@ -656,4 +741,35 @@ code { background: var(--primary-light) !important; color: var(--primary) !impor
   .page-inner { padding: 16px !important; }
   .card-body, .panel-body { padding: 14px !important; }
   .btn { padding: 7px 13px !important; }
+}
+
+/* Proportioned login card shared by all ERP access roles. */
+.himajal-auth .auth-shell { display: flex; flex-direction: column; width: min(515px, calc(100% - 32px)); height: min(744px, calc(100vh - 120px)); min-height: 560px; border-radius: 28px; background: rgba(255,255,255,.94); box-shadow: 0 20px 60px rgba(0,96,170,.12); }
+.himajal-auth .auth-brand-panel { padding: 52px 40px 34px; }
+.himajal-auth .auth-logo-lockup { display: flex; align-items: center; justify-content: center; gap: 13px; margin: 0 0 30px; }
+.himajal-auth .auth-logo-lockup .auth-logo { width: min(280px, 100%); height: auto; margin: 0; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,96,170,.14)); }
+.himajal-auth .auth-brand-panel h1 { font-size: 26px; margin-bottom: 5px; }
+.himajal-auth .auth-brand-panel p { font-size: 15px; }
+.himajal-auth .auth-role-badge { display: none; }
+.himajal-auth .auth-form-panel { position: relative; display: flex; flex: 1; padding: 34px 50px 37px; border: 0; }
+.himajal-auth .auth-form { display: flex; flex-direction: column; min-height: 0; }
+.himajal-auth .auth-form-panel::before { content: ''; display: block; height: 1px; margin: 0 0 29px; background: linear-gradient(90deg, transparent, #e2e8f0, transparent); }
+.himajal-auth .auth-form .form-group { margin-bottom: 21px; }
+.himajal-auth .auth-form label { font-size: 12px; margin-bottom: 6px; }
+.himajal-auth .auth-form .form-control { height: 54px !important; border-radius: 10px !important; font-size: 15px !important; }
+.himajal-auth .auth-field > i { top: 12px; }
+.himajal-auth .auth-submit { min-height: 55px; margin-top: 10px; border-radius: 10px; font-size: 15px; }
+.himajal-auth .auth-copyright { margin-top: auto; padding-top: 24px; font-size: 12px; }
+@media (min-width: 768px) and (max-height: 760px) {
+  .himajal-auth .auth-brand-panel { padding-top: 18px; padding-bottom: 10px; }
+  .himajal-auth .auth-logo-lockup { margin-bottom: 8px; }
+  .himajal-auth .auth-logo-lockup .auth-logo { width: min(245px, 100%); height: auto; }
+  .himajal-auth .auth-form-panel { padding: 14px 50px 10px; }
+  .himajal-auth .auth-form-panel::before { margin-bottom: 12px; }
+  .himajal-auth .auth-copyright { margin-top: auto; padding-top: 8px; font-size: 10px; }
+}
+@media (max-width: 767px) {
+  .himajal-auth .auth-shell { width: min(100%, 515px); height: auto; min-height: 0; }
+  .himajal-auth .auth-form-panel { padding-left: 28px; padding-right: 28px; }
+  .himajal-auth .auth-copyright { margin-top: 24px; }
 }
