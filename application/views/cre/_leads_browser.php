@@ -91,6 +91,11 @@ if (!isset($reason) || !is_array($reason)) { $reason = array(); }
           <option value="lead_id:desc">Newest first</option>
           <option value="lead_id:asc">Oldest first</option>
           <option value="own_name:asc">Name A&ndash;Z</option>
+          <option value="lead_pro_name:asc">Product A&ndash;Z</option>
+          <option value="lead_closed:asc">Status</option>
+          <option value="lead_demo_done:asc">Demo status</option>
+          <option value="last_follow_up:desc">Last follow up &darr;</option>
+          <option value="last_follow_up:asc">Last follow up &uarr;</option>
           <option value="lead_date:desc">Lead date &darr;</option>
         </select>
         <select id="lbLen" class="lb-select" title="Rows per page">
@@ -107,11 +112,11 @@ if (!isset($reason) || !is_array($reason)) { $reason = array(); }
             <tr>
               <?php if ($cfg['select']): ?><th class="lb-th-sel"><input type="checkbox" id="chkAll" class="lb-cb"></th><?php endif; ?>
               <th class="lb-th-exp"></th>
-              <th>Lead</th>
-              <th class="lb-hide-sm">Product</th>
-              <th>Status</th>
-              <th class="lb-hide-sm">Demo</th>
-              <th class="lb-hide-sm"><?= html_escape($cfg['datecol']) ?></th>
+              <th class="lb-sort" data-order="lead_id" aria-sort="descending">Lead <span class="lb-sort-icon">↕</span></th>
+              <th class="lb-hide-sm lb-sort" data-order="lead_pro_name">Product <span class="lb-sort-icon">↕</span></th>
+              <th class="lb-sort" data-order="lead_closed">Status <span class="lb-sort-icon">↕</span></th>
+              <th class="lb-hide-sm lb-sort" data-order="lead_demo_done">Demo <span class="lb-sort-icon">↕</span></th>
+              <th class="lb-hide-sm lb-sort" data-order="last_follow_up"><?= html_escape($cfg['datecol']) ?> <span class="lb-sort-icon">↕</span></th>
               <th class="lb-th-act">Actions</th>
             </tr>
           </thead>
@@ -366,6 +371,12 @@ a.lb-badge{text-decoration:none}
 .dataTables_paginate .paginate_button.current{background:var(--lbB)!important;border-color:var(--lbB)!important;color:#fff!important}
 .dataTables_paginate .paginate_button.disabled{opacity:.45;cursor:default}
 .dataTables_info,.dataTables_length,.dataTables_filter{display:none}
+.lb-sort{cursor:pointer;user-select:none;white-space:nowrap}
+.lb-sort:hover{color:var(--lbB)!important}
+.lb-sort-icon{display:inline-block;margin-left:3px;font-size:11px;opacity:.55}
+.lb-sort.is-sort-asc .lb-sort-icon:after{content:'↑'}
+.lb-sort.is-sort-desc .lb-sort-icon:after{content:'↓'}
+.lb-sort.is-sort-asc .lb-sort-icon,.lb-sort.is-sort-desc .lb-sort-icon{font-size:0;opacity:1}
 .lb-empty{padding:44px 16px;text-align:center;color:var(--lbMut);font:600 13.5px var(--lbFont)}
 .lb-modal{border:none;border-radius:16px}
 .lb-modal .modal-header{border-bottom:1px solid var(--lbLine)}
@@ -607,6 +618,14 @@ a.lb-badge{text-decoration:none}
     else dt.ajax.reload();
   }
 
+  /* Keep the clickable column headers in sync with the active server-side sort. */
+  function paintSortHeaders() {
+    $('#leadsTable thead .lb-sort').removeClass('is-sort-asc is-sort-desc').attr('aria-sort', 'none');
+    $('#leadsTable thead .lb-sort[data-order="' + state.order_by + '"]')
+      .addClass(state.order_dir === 'asc' ? 'is-sort-asc' : 'is-sort-desc')
+      .attr('aria-sort', state.order_dir === 'asc' ? 'ascending' : 'descending');
+  }
+
   /* ── toolbar wiring ─────────────────────────────────────────────── */
   var tmr;
   $('#lbSearch').on('input', function () {
@@ -615,7 +634,16 @@ a.lb-badge{text-decoration:none}
     tmr = setTimeout(function () { state.q = $.trim(v); reload(); }, 350);
   });
   $('#lbSort').on('change', function () {
-    var p = this.value.split(':'); state.order_by = p[0]; state.order_dir = p[1]; reload();
+    var p = this.value.split(':'); state.order_by = p[0]; state.order_dir = p[1]; paintSortHeaders(); reload();
+  });
+  $('#leadsTable thead').on('click', '.lb-sort', function () {
+    var field = this.getAttribute('data-order');
+    state.order_dir = state.order_by === field && state.order_dir === 'asc' ? 'desc' : 'asc';
+    state.order_by = field;
+    var value = state.order_by + ':' + state.order_dir;
+    if ($('#lbSort option[value="' + value + '"]').length) $('#lbSort').val(value);
+    paintSortHeaders();
+    reload();
   });
   $('#lbLen').on('change', function () { state.len = +this.value; dt.page.len(state.len); reload(); });
   $('#lbRefresh').on('click', function () { reload(); });
@@ -635,6 +663,7 @@ a.lb-badge{text-decoration:none}
       : '');
   }
   dt.on('draw', updateInfo);
+  paintSortHeaders();
   updateInfo();
 
   /* ── expander (child rows) ──────────────────────────────────────── */
