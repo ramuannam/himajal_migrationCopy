@@ -112,7 +112,8 @@ if (!isset($reason) || !is_array($reason)) { $reason = array(); }
             <tr>
               <?php if ($cfg['select']): ?><th class="lb-th-sel"><input type="checkbox" id="chkAll" class="lb-cb"></th><?php endif; ?>
               <th class="lb-th-exp"></th>
-              <th class="lb-sort" data-order="lead_id" aria-sort="descending">Lead <span class="lb-sort-icon">↕</span></th>
+              <th class="lb-th-id lb-sort" data-order="lead_id" aria-sort="descending">Lead ID <span class="lb-sort-icon">↕</span></th>
+              <th>Lead</th>
               <th class="lb-hide-sm lb-sort" data-order="lead_pro_name">Product <span class="lb-sort-icon">↕</span></th>
               <th class="lb-sort" data-order="lead_closed">Status <span class="lb-sort-icon">↕</span></th>
               <th class="lb-hide-sm lb-sort" data-order="lead_demo_done">Demo <span class="lb-sort-icon">↕</span></th>
@@ -328,6 +329,7 @@ if (!isset($reason) || !is_array($reason)) { $reason = array(); }
 .lb-exp:hover{border-color:var(--lbB)}
 tr.lb-open .lb-exp{transform:rotate(90deg);background:var(--lbB);color:#fff;border-color:var(--lbB)}
 .lb-name{font-weight:700;color:var(--lbInk)}
+.lb-id{font-weight:700;color:var(--lbB);white-space:nowrap}
 .lb-sub{font-size:11.5px;color:var(--lbMut);margin-top:2px}
 .lb-tel{color:var(--lbB);text-decoration:none;font-weight:600}
 .lb-wa{display:inline-block;margin-left:6px;color:#1FAF38;font-weight:800;text-decoration:none;font-size:15px;line-height:1}
@@ -420,7 +422,7 @@ a.lb-badge{text-decoration:none}
     return d.length >= 11 ? d : '';
   }
   function cLead(r) {
-    var h = '<div class="lb-name">' + r.name + ' <span style="color:#9AA9BC;font-weight:600">#' + r.id + '</span></div>';
+    var h = '<div class="lb-name">' + r.name + '</div>';
     if (r.phone) {
       var wa = waDigits(r.phone);
       h += '<div class="lb-sub"><a class="lb-tel" href="tel:' + r.phone + '">' + r.phone + '</a>'
@@ -428,6 +430,9 @@ a.lb-badge{text-decoration:none}
          + (r.phone2 ? ' &middot; ' + r.phone2 : '') + '</div>';
     }
     return h;
+  }
+  function cLeadId(r) {
+    return '<span class="lb-id">' + r.id + '</span>';
   }
   function cProduct(r) {
     return '<div style="font-weight:600;color:var(--lbInk)">' + (r.product || '&mdash;') + '</div>'
@@ -525,6 +530,7 @@ a.lb-badge{text-decoration:none}
   cols = cols.concat([
     { data: null, orderable: false, className: 'lb-td-exp',
       render: function () { return '<button type="button" class="lb-exp" title="Details">&#9656;</button>'; } },
+    { data: null, className: 'lb-th-id', render: cLeadId },
     { data: null, render: cLead },
     { data: null, render: cProduct, className: 'lb-hide-sm' },
     { data: null, render: cStatus },
