@@ -330,7 +330,7 @@ tr.lb-open .lb-exp{transform:rotate(90deg);background:var(--lbB);color:#fff;bord
 .lb-name{font-weight:700;color:var(--lbInk)}
 .lb-sub{font-size:11.5px;color:var(--lbMut);margin-top:2px}
 .lb-tel{color:var(--lbB);text-decoration:none;font-weight:600}
-.lb-wa{display:inline-block;margin-left:6px;color:#1FAF38;font-weight:800;text-decoration:none;font-size:12px}
+.lb-wa{display:inline-block;margin-left:6px;color:#1FAF38;font-weight:800;text-decoration:none;font-size:15px;line-height:1}
 .lb-badge{display:inline-block;padding:4px 10px;border-radius:999px;font:700 11px var(--lbFont);white-space:nowrap}
 a.lb-badge{text-decoration:none}
 .st-open{background:#E8F1FB;color:#0B63CE}.st-sale{background:#E7F6EC;color:#15803D}
@@ -424,7 +424,7 @@ a.lb-badge{text-decoration:none}
     if (r.phone) {
       var wa = waDigits(r.phone);
       h += '<div class="lb-sub"><a class="lb-tel" href="tel:' + r.phone + '">' + r.phone + '</a>'
-         + (wa ? '<a class="lb-wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '" title="WhatsApp">WA</a>' : '')
+         + (wa ? '<a class="lb-wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '" title="WhatsApp" aria-label="Open WhatsApp chat"><i class="fa fa-whatsapp" aria-hidden="true"></i></a>' : '')
          + (r.phone2 ? ' &middot; ' + r.phone2 : '') + '</div>';
     }
     return h;
