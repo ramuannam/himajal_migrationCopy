@@ -12,6 +12,7 @@ class Cre extends CI_Controller {
 		return redirect('Logins');
 		date_default_timezone_set('Asia/Kolkata');
 		$this->load->model('adminmodel');
+		$this->load->model('Cre_leads_model', 'cre_leads_model');
 		$this->load->library('numbertowords');
 	}
 
@@ -204,7 +205,11 @@ class Cre extends CI_Controller {
 		$this->load->view('cre/edit_lead');
 	}
 
-	public function my_leads()
+	/**
+	 * Previous non-AJAX implementation retained temporarily as a rollback reference.
+	 * It loads every lead before rendering, so it is not used by the new browser.
+	 */
+	public function my_leads_legacy()
 	{	
 		/*$emp_id = $this->session->userdata('emp_id');
 		$date = date("Y-m-d");
@@ -244,6 +249,148 @@ class Cre extends CI_Controller {
 	        'reason'        => $this->adminmodel->get_close_reasons(),
 	    ]);
 
+	}
+
+	/**
+	 * Renders the initial View Leads page shell.
+	 * DataTables fetches the actual lead rows later from leads_data() via AJAX.
+	 */
+	public function my_leads()
+	{
+		$emp_id = (int) $this->session->userdata('emp_id');
+		$data = [
+			'mode' => 'all',
+			'counts' => $this->cre_leads_model->get_status_counts($emp_id),
+			'reason' => $this->adminmodel->get_close_reasons(),
+		];
+
+		$this->load->view('includes/sidebar-cre', $data);
+		$this->load->view('cre/view_leads', $data);
+	}
+
+	/**
+	 * DataTables AJAX endpoint.
+	 * Returns one filtered/sorted page of leads as JSON for the signed-in employee.
+	 */
+	public function leads_data()
+	{
+		$emp_id = (int) $this->session->userdata('emp_id');
+		if (!$emp_id) {
+			return $this->output->set_status_header(401)->set_content_type('application/json')
+				->set_output(json_encode(['error' => 'Session expired']));
+		}
+
+		$draw = max(0, (int) $this->input->get('draw'));
+		$start = max(0, (int) $this->input->get('start'));
+		$requested_length = (int) $this->input->get('length');
+		$length = $requested_length > 0 ? min($requested_length, 100) : 25;
+		$search = trim((string) $this->input->get('q'));
+		$status = trim((string) $this->input->get('status'));
+		$order_by = (string) $this->input->get('order_by');
+		$order_by = in_array($order_by, ['lead_id', 'own_name', 'lead_date', 'lead_pro_name', 'lead_closed', 'lead_demo_done', 'last_follow_up'], true) ? $order_by : 'lead_id';
+		$order_dir = strtolower((string) $this->input->get('order_dir')) === 'asc' ? 'ASC' : 'DESC';
+
+		$records_total = $this->cre_leads_model->count_all_for_employee($emp_id);
+		$records_filtered = $this->cre_leads_model->count_filtered($emp_id, $search, $status);
+		$leads = $this->cre_leads_model->get_page($emp_id, $start, $length, $search, $status, $order_by, $order_dir);
+		$lead_ids = array_map(static function ($lead) { return (int) $lead->lead_id; }, $leads);
+		$customer_map = [];
+		$transport_map = [];
+		$followup_map = [];
+		if ($lead_ids) {
+			foreach ($this->adminmodel->get_customers_by_leads($lead_ids) as $customer) $customer_map[$customer->cus_lead_id] = $customer;
+			foreach ($this->adminmodel->get_transports_by_leads($lead_ids) as $transport) $transport_map[$transport->t_lead_id] = $transport;
+			foreach ($this->adminmodel->get_last_followups_by_leads($lead_ids) as $followup) $followup_map[$followup->action_lead_id] = $followup;
+		}
+
+		$rows = [];
+		foreach ($leads as $lead) {
+			$id = (int) $lead->lead_id;
+			$customer = isset($customer_map[$id]) ? $customer_map[$id] : null;
+			$transport = isset($transport_map[$id]) ? $transport_map[$id] : null;
+			$followup = isset($followup_map[$id]) ? $followup_map[$id] : null;
+			$rows[] = [
+				'id' => $id, 'name' => html_escape($lead->own_name), 'phone' => html_escape($lead->own_phone),
+				'phone2' => html_escape($lead->own_phone2), 'email' => html_escape($lead->own_email),
+				'address' => html_escape($lead->lead_address), 'pincode' => html_escape($lead->lead_pincode),
+				'state' => html_escape($lead->state_name), 'city' => html_escape($lead->city_name), 'town' => html_escape($lead->town_name),
+				'source' => html_escape($lead->lead_source), 'product' => html_escape($lead->lead_pro_name),
+				'using' => html_escape($lead->lead_using_ro), 'old_brand' => html_escape($lead->lead_old_brand),
+				'type' => html_escape($lead->lead_type), 'date' => html_escape($lead->lead_date),
+				'remark' => html_escape($lead->lead_remark), 'close_rmk' => html_escape($lead->lead_close_remark),
+				'demo_rmk' => html_escape($lead->lead_demo_remark), 'follow' => $followup ? html_escape($followup->action_date) : null,
+				'cus_id' => $customer ? (int) $customer->cus_id : null, 'trans_id' => $transport ? (int) $transport->trans_id : null,
+				'f' => ['closed' => $lead->lead_closed === '1', 'sale' => $lead->lead_sale_done === '1',
+					'convert' => $lead->lead_convert_customer === '1', 'assign' => $lead->lead_send_assign === '1',
+					'demo' => (string) $lead->lead_demo_done, 'trans' => $transport !== null],
+			];
+		}
+
+		return $this->output->set_content_type('application/json')->set_output(json_encode([
+			'draw' => $draw, 'recordsTotal' => $records_total, 'recordsFiltered' => $records_filtered, 'data' => $rows,
+		]));
+	}
+
+	/**
+	 * Small JSON health check used only when the DataTables request fails.
+	 * It distinguishes a missing endpoint from a data/query error.
+	 */
+	public function leads_ping()
+	{
+		return $this->output->set_content_type('application/json')->set_output(json_encode(['engine' => true]));
+	}
+
+	/**
+	 * Downloads a CSV containing every lead matching the current table search,
+	 * status filter, and sort selection. This is a normal browser download,
+	 * not a DataTables AJAX response.
+	 */
+	public function leads_export()
+	{
+		$emp_id = (int) $this->session->userdata('emp_id');
+		if (!$emp_id) {
+			return redirect('Logins');
+		}
+
+		$search = trim((string) $this->input->get('q'));
+		$status = trim((string) $this->input->get('status'));
+		$order_by = (string) $this->input->get('order_by');
+		$order_by = in_array($order_by, ['lead_id', 'own_name', 'lead_date', 'lead_pro_name', 'lead_closed', 'lead_demo_done', 'last_follow_up'], true) ? $order_by : 'lead_id';
+		$order_dir = strtolower((string) $this->input->get('order_dir')) === 'asc' ? 'ASC' : 'DESC';
+		$leads = $this->cre_leads_model->get_export_rows($emp_id, $search, $status, $order_by, $order_dir);
+
+		$stream = fopen('php://temp', 'r+');
+		fwrite($stream, "\xEF\xBB\xBF"); // UTF-8 BOM: Excel opens Indian-language text correctly.
+		fputcsv($stream, [
+			'Lead ID', 'Name', 'Phone', 'Secondary Phone', 'Email', 'Product',
+			'Status', 'Demo Status', 'Lead Date', 'State', 'City', 'Town',
+			'Address', 'Pincode', 'Lead Source', 'Using Water Purifier',
+			'Old Brand', 'Lead Type', 'Close Reason', 'Demo Remark', 'Remark',
+		]);
+
+		foreach ($leads as $lead) {
+			$status_label = $lead->lead_closed === '1' ? 'Closed'
+				: (($lead->lead_sale_done === '1' || $lead->lead_convert_customer === '1') ? 'Sale Done' : 'Open');
+			$demo_label = $lead->lead_demo_done === '1' ? 'Complete'
+				: ($lead->lead_demo_done === '0' ? ($lead->lead_send_assign === '1' ? 'Requested' : 'Not Initiated') : 'Cancelled');
+			fputcsv($stream, [
+				$lead->lead_id, $lead->own_name, $lead->own_phone, $lead->own_phone2,
+				$lead->own_email, $lead->lead_pro_name, $status_label, $demo_label,
+				$lead->lead_date, $lead->state_name, $lead->city_name, $lead->town_name,
+				$lead->lead_address, $lead->lead_pincode, $lead->lead_source,
+				$lead->lead_using_ro, $lead->lead_old_brand, $lead->lead_type,
+				$lead->lead_close_remark, $lead->lead_demo_remark, $lead->lead_remark,
+			]);
+		}
+
+		rewind($stream);
+		$csv = stream_get_contents($stream);
+		fclose($stream);
+		$filename = 'leads-' . date('Y-m-d-His') . '.csv';
+
+		return $this->output->set_content_type('text/csv; charset=UTF-8')
+			->set_header('Content-Disposition: attachment; filename="' . $filename . '"')
+			->set_output($csv);
 	}
 
 	public function my_leads_uploaded_not_accepted()
