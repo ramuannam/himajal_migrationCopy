@@ -1,5 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
+require FCPATH.'vendor/autoload.php';
+
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 class Assign extends CI_Controller {
 
@@ -437,6 +444,9 @@ class Assign extends CI_Controller {
 
 		$data['emp_details'] = $this->adminmodel->view_single_emp($cre);
 		$data['cre'] = $this->adminmodel->view_all_cre();
+		$data['dashboard_rows'] = $cre === 'all' && $sdate && $edate
+			? $this->adminmodel->assign_dashboard_all_sources($sdate, $edate)
+			: null;
 
 		$this->load->view('includes/sidebar-assign', $data);
 		$this->load->view('assign/lead_dashboard_emp', $data);
@@ -836,6 +846,7 @@ class Assign extends CI_Controller {
 		$data['emp'] = $this->adminmodel->view_single_emp($emp_id);
 		
 		$data['claims'] = $this->adminmodel->view_cre_claim_all_pending();
+		$data['claim_page_title'] = 'View Pending Claims';
 		
 		$this->load->view('includes/sidebar-assign', $data);
 		$this->load->view('assign/view_pending_claims', $data);
@@ -868,9 +879,259 @@ class Assign extends CI_Controller {
 		$data['emp'] = $this->adminmodel->view_single_emp($emp_id);
 		
 		$data['claims'] = $this->adminmodel->view_cre_claim_all_approved();
+		$data['claim_page_title'] = 'View Approved Claims';
 		
 		$this->load->view('includes/sidebar-assign', $data);
 		$this->load->view('assign/view_pending_claims', $data);
+	}
+
+	/** Shows the standalone advance form for active Field Executives / CREs. */
+	public function add_field_executive_advance()
+	{
+		$emp_id = $this->session->userdata('emp_id');
+		$data['emp'] = $this->adminmodel->view_single_emp($emp_id);
+		$data['cre'] = $this->adminmodel->view_all_active_cre();
+		$this->load->view('includes/sidebar-assign', $data);
+		$this->load->view('assign/add_field_executive_advance', $data);
+	}
+
+	/** Creates one independent advance row; it is not attached to a claim. */
+	public function submit_field_executive_advance()
+	{
+		$cre_id = $this->input->post('cre_id', true);
+		$advance_date = $this->input->post('advance_date', true);
+		$amount = trim($this->input->post('amount', true));
+		$remark = trim($this->input->post('remark', true));
+		$active_cre = $this->adminmodel->view_all_active_cre();
+		$active_cre_ids = array_map(function ($cre) { return (string) $cre->emp_id; }, $active_cre);
+
+		if (!in_array((string) $cre_id, $active_cre_ids, true)) {
+			$this->session->set_flashdata('message', 'Please select an active Field Executive / CRE.');
+		} elseif (!$this->is_valid_ledger_date($advance_date)) {
+			$this->session->set_flashdata('message', 'Please enter a valid advance date.');
+		} elseif ($amount === '' || !is_numeric($amount) || (float) $amount <= 0) {
+			$this->session->set_flashdata('message', 'Please enter an advance amount greater than zero.');
+		} elseif ($remark === '') {
+			$this->session->set_flashdata('message', 'Please enter an advance remark.');
+		} elseif ($this->adminmodel->add_field_executive_advance($cre_id, $advance_date, $amount, $remark, $this->session->userdata('emp_id'))) {
+			$this->session->set_flashdata('success_message', 'Field Executive advance saved successfully.');
+		} else {
+			$this->session->set_flashdata('message', 'Unable to save the Field Executive advance.');
+		}
+
+		redirect('assign/add_field_executive_advance');
+	}
+
+	/**
+	 * Shows one Field Executive's claim ledger.
+	 * The optional status filter maps directly to the Pending/Approved claim tabs.
+	 */
+	public function field_executive_ledger()
+	{
+		$emp_id = $this->session->userdata('emp_id');
+		$data['emp'] = $this->adminmodel->view_single_emp($emp_id);
+		$data['cre'] = $this->adminmodel->view_all_active_cre();
+		$data['selected_cre'] = $this->input->get('cre_id', true);
+		$active_cre_ids = array_map(function ($cre) { return (string) $cre->emp_id; }, $data['cre']);
+		if (!in_array((string) $data['selected_cre'], $active_cre_ids, true)) {
+			$data['selected_cre'] = '';
+		}
+		$data['from_date'] = $this->input->get('from_date', true);
+		$data['to_date'] = $this->input->get('to_date', true);
+		$data['approval_status'] = $this->input->get('approval_status', true);
+		if (!in_array($data['approval_status'], array('approved', 'pending'), true)) {
+			$data['approval_status'] = '';
+		}
+		$data['claims'] = $this->adminmodel->view_cre_claim_ledger($data['selected_cre'], $data['from_date'], $data['to_date'], $data['approval_status']);
+		$data['advances'] = $this->adminmodel->view_field_executive_advances($data['selected_cre'], $data['from_date'], $data['to_date']);
+		// Accounting summary always debits approved claims; pending claims are reported separately.
+		$summary_approved_claims = $this->adminmodel->view_cre_claim_ledger($data['selected_cre'], $data['from_date'], $data['to_date'], 'approved');
+		$summary_pending_claims = $this->adminmodel->view_cre_claim_ledger($data['selected_cre'], $data['from_date'], $data['to_date'], 'pending');
+		$data['ledger_summary'] = $this->build_field_executive_ledger_summary($summary_approved_claims, $summary_pending_claims, $data['advances']);
+
+		$this->load->view('includes/sidebar-assign', $data);
+		$this->load->view('assign/field_executive_ledger', $data);
+	}
+
+	/** Downloads one row per claim with all particulars combined into one cell. */
+	public function export_field_executive_ledger_detailed()
+	{
+		list($claims, $selected_cre, $selected_cre_name) = $this->get_ledger_export_data();
+		if (empty($selected_cre)) {
+			redirect('assign/field_executive_ledger');
+		}
+
+		$advances = $this->adminmodel->view_field_executive_advances($selected_cre, $this->input->get('from_date', true), $this->input->get('to_date', true));
+		$summary_approved_claims = $this->adminmodel->view_cre_claim_ledger($selected_cre, $this->input->get('from_date', true), $this->input->get('to_date', true), 'approved');
+		$summary_pending_claims = $this->adminmodel->view_cre_claim_ledger($selected_cre, $this->input->get('from_date', true), $this->input->get('to_date', true), 'pending');
+		$ledger_summary = $this->build_field_executive_ledger_summary($summary_approved_claims, $summary_pending_claims, $advances);
+		$items_by_action = $this->get_ledger_items_by_action($claims);
+		$rows = array();
+		foreach ($advances as $advance) {
+			$rows[] = array('Advance', '', '', $selected_cre_name, '', '', '', '', date('d M Y', strtotime($advance->cfea_date)), $advance->cfea_amount, '', 'Advance', '', $advance->cfea_remark, 'Advance payment');
+		}
+		foreach ($claims as $claim) {
+			$items = isset($items_by_action[$claim->cre_claim_action_id]) ? $items_by_action[$claim->cre_claim_action_id] : array();
+			$particular_details = array();
+			foreach ($items as $item) {
+				$particular_details[] = $item->cci_particular.' | ₹ '.number_format((float) $item->cci_amount, 2).' | '.$item->cci_remark;
+			}
+			$rows[] = array(
+				'Claim', $claim->lead_id, $claim->cre_claim_action_id, $claim->own_name, $claim->own_phone, $claim->lead_address,
+				$this->format_ledger_datetime($claim->assign_date, $claim->assign_time), $this->format_ledger_datetime($claim->demo_complete_time), $this->format_ledger_datetime($claim->cre_claim_datetime),
+				$claim->cre_claim_amount,
+				$claim->cre_claim_settle_amount, $claim->cre_claim_assign_approve == '1' ? 'Approved' : 'Pending',
+				$claim->cre_claim_payment_acc, $claim->cre_claim_settle_remark, implode("\n", $particular_details)
+			);
+		}
+
+		$this->download_ledger_xlsx(
+			'Field Executive Ledger',
+			array('Record Type', 'Lead ID', 'Demo Action ID', 'Customer Name', 'Customer Phone', 'Customer Address', 'Assign Date & Time', 'Demo Complete Date & Time', 'Claim Entry Date & Time', 'Total Amount', 'Approved Amount', 'Claim Status', 'Payment Account', 'Approval Remark', 'Particulars Detail'),
+			$rows,
+			'field_executive_ledger_'.date('Ymd_His').'.xlsx',
+			$this->get_ledger_export_filter_summary($selected_cre_name),
+			$ledger_summary
+		);
+	}
+
+	private function get_ledger_export_data()
+	{
+		$selected_cre = $this->input->get('cre_id', true);
+		$active_cre = $this->adminmodel->view_all_active_cre();
+		$active_ids = array_map(function ($cre) { return (string) $cre->emp_id; }, $active_cre);
+		if (!in_array((string) $selected_cre, $active_ids, true)) {
+			return array(array(), '', '');
+		}
+		$status = $this->input->get('approval_status', true);
+		$status = in_array($status, array('pending', 'approved'), true) ? $status : '';
+		$selected_cre_name = '';
+		foreach ($active_cre as $cre) {
+			if ((string) $cre->emp_id === (string) $selected_cre) {
+				$selected_cre_name = $cre->emp_name;
+				break;
+			}
+		}
+		return array($this->adminmodel->view_cre_claim_ledger($selected_cre, $this->input->get('from_date', true), $this->input->get('to_date', true), $status), $selected_cre, $selected_cre_name);
+	}
+
+	private function is_valid_ledger_date($date)
+	{
+		$parsed_date = DateTime::createFromFormat('Y-m-d', $date);
+		return $parsed_date && $parsed_date->format('Y-m-d') === $date;
+	}
+
+	private function get_ledger_export_filter_summary($selected_cre_name)
+	{
+		$from_date = $this->input->get('from_date', true);
+		$to_date = $this->input->get('to_date', true);
+		$status = $this->input->get('approval_status', true);
+		$status_label = $status === 'approved' ? 'Approved' : ($status === 'pending' ? 'Pending Approval' : 'All Claims');
+		return 'Field Executive / CRE: '.$selected_cre_name.' | Claim From: '.($from_date ?: 'All dates').' | Claim To: '.($to_date ?: 'All dates').' | Status: '.$status_label;
+	}
+
+	private function get_ledger_items_by_action($claims)
+	{
+		$action_ids = array_filter(array_map(function ($claim) { return $claim->cre_claim_action_id; }, $claims));
+		$grouped = array();
+		foreach ($this->adminmodel->view_cre_claim_items_by_action_ids($action_ids) as $item) {
+			$grouped[$item->cci_action_id][] = $item;
+		}
+		return $grouped;
+	}
+
+	/*
+	 * Credit is standalone advance paid to the FE. Debit includes approved claim
+	 * totals only; pending claims are deliberately reported outside the balance.
+	 * Work in paise to avoid float drift.
+	 */
+	private function build_field_executive_ledger_summary($approved_claims, $pending_claims, $advances)
+	{
+		$credit_paise = 0;
+		$debit_paise = 0;
+		foreach ($advances as $advance) {
+			$credit_paise += (int) round(((float) $advance->cfea_amount) * 100);
+		}
+		$pending_paise = 0;
+		foreach ($approved_claims as $claim) {
+			$debit_paise += (int) round(((float) $claim->cre_claim_amount) * 100);
+		}
+		foreach ($pending_claims as $claim) {
+			$pending_paise += (int) round(((float) $claim->cre_claim_amount) * 100);
+		}
+		$balance_paise = $credit_paise - $debit_paise;
+		if ($balance_paise > 0) {
+			$result = 'Company gave excess advance; FE should return the excess.';
+		} elseif ($balance_paise < 0) {
+			$result = 'Company has an unsettled amount to pay the FE.';
+		} else {
+			$result = 'No unsettled amount.';
+		}
+		return array(
+			'credit' => $credit_paise / 100,
+			'debit' => $debit_paise / 100,
+			'pending_amount' => $pending_paise / 100,
+			'pending_count' => count($pending_claims),
+			'balance' => $balance_paise / 100,
+			'result' => $result,
+			'balance_type' => $balance_paise > 0 ? 'excess' : ($balance_paise < 0 ? 'payable' : 'settled')
+		);
+	}
+
+	private function format_ledger_datetime($date, $time = null)
+	{
+		if (empty($date)) return '';
+		$value = !empty($time) ? $date.' '.$time : $date;
+		return date(!empty($time) ? 'd M Y h:i A' : 'd M Y h:i A', strtotime($value));
+	}
+
+	private function download_ledger_xlsx($sheet_title, $headers, $rows, $filename, $filter_summary, $ledger_summary)
+	{
+		$spreadsheet = new Spreadsheet();
+		$sheet = $spreadsheet->getActiveSheet();
+		$sheet->setTitle($sheet_title);
+		$last_column = Coordinate::stringFromColumnIndex(count($headers));
+		$sheet->mergeCells('A1:'.$last_column.'1');
+		$sheet->mergeCells('A2:'.$last_column.'2');
+		$sheet->setCellValue('A1', $sheet_title);
+		$sheet->setCellValue('A2', $filter_summary);
+		$sheet->fromArray($headers, null, 'A4');
+		if (!empty($rows)) $sheet->fromArray($rows, null, 'A5');
+		$last_row = max(4, count($rows) + 4);
+		$sheet->freezePane('A5');
+		$sheet->setAutoFilter('A4:'.$last_column.$last_row);
+		$sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('1B5E91');
+		$sheet->getStyle('A2')->getFont()->setItalic(true)->getColor()->setRGB('555555');
+		$sheet->getStyle('A4:'.$last_column.'4')->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+		$sheet->getStyle('A4:'.$last_column.'4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('1B5E91');
+		$sheet->getStyle('A4:'.$last_column.$last_row)->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setWrapText(true);
+		$summary_row = $last_row + 2;
+		$sheet->mergeCells('A'.$summary_row.':C'.$summary_row);
+		$sheet->setCellValue('A'.$summary_row, 'Ledger Calculation (Field Executive Perspective)');
+		$sheet->setCellValue('A'.($summary_row + 1), 'Credit: Advances paid to FE');
+		$sheet->setCellValue('B'.($summary_row + 1), $ledger_summary['credit']);
+		$sheet->setCellValue('A'.($summary_row + 2), 'Debit: Claim total spent for company work');
+		$sheet->setCellValue('B'.($summary_row + 2), $ledger_summary['debit']);
+		$sheet->setCellValue('A'.($summary_row + 3), 'Pending Claims: Excluded from debit ('.$ledger_summary['pending_count'].' claim(s))');
+		$sheet->setCellValue('B'.($summary_row + 3), $ledger_summary['pending_amount']);
+		$sheet->setCellValue('A'.($summary_row + 4), 'Total Unsettled: Credit - Debit');
+		$sheet->setCellValue('B'.($summary_row + 4), $ledger_summary['balance']);
+		$sheet->mergeCells('A'.($summary_row + 5).':'.$last_column.($summary_row + 5));
+		$sheet->setCellValue('A'.($summary_row + 5), $ledger_summary['result']);
+		$sheet->getStyle('A'.$summary_row.':C'.$summary_row)->getFont()->setBold(true);
+		$sheet->getStyle('A'.$summary_row.':C'.$summary_row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('EAF4FB');
+		$sheet->getStyle('B'.($summary_row + 1).':B'.($summary_row + 4))->getNumberFormat()->setFormatCode('#,##0.00');
+		for ($column = 1; $column <= count($headers); $column++) {
+			$sheet->getColumnDimension(Coordinate::stringFromColumnIndex($column))->setWidth(18);
+		}
+		$sheet->getColumnDimension('E')->setWidth(32);
+		$sheet->getColumnDimension($last_column)->setWidth(48);
+		if (ob_get_length()) ob_end_clean();
+		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Cache-Control: max-age=0');
+		(new Xlsx($spreadsheet))->save('php://output');
+		exit;
 	}
 
 	
