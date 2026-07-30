@@ -449,6 +449,42 @@ class Adminmodel extends CI_Model {
 		return $data->result();
 	}
 
+	/**
+	 * Temporary fast path for Assign > Leads Dashboard when "All" employees is
+	 * selected. One grouped query replaces the old per-source/per-lead queries.
+	 */
+	public function assign_dashboard_all_sources($sdate, $edate)
+	{
+		$sql = "SELECT
+			COALESCE(NULLIF(l.lead_source, ''), 'EMP Leads') AS lead_source,
+			COUNT(*) AS grand_total,
+			SUM(l.lead_cre_accept = '0' AND l.lead_excel = '1') AS not_accepted,
+			SUM(l.lead_send_assign = '1' AND l.lead_demo_done = '1') AS demo_visited,
+			SUM(l.lead_send_assign = '1' AND l.lead_demo_done = '0') AS demo_pending,
+			SUM(l.lead_closed = '1') AS closed,
+			SUM(l.lead_closed = '0' AND (l.lead_sale_done = '1' OR l.lead_convert_customer = '1')) AS sale_done,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 1) AS follow_up_1,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 2) AS follow_up_2,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 3) AS follow_up_3,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 4) AS follow_up_4,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 5) AS follow_up_5,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 6) AS follow_up_6,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) >= 7) AS follow_up_more_than_6,
+			SUM(l.lead_closed = '0' AND l.lead_sale_done = '0' AND COALESCE(a.action_count, 0) = 0) AS no_follow_up
+		FROM leads AS l
+		LEFT JOIN (
+			SELECT action_lead_id, COUNT(*) AS action_count
+			FROM lead_action
+			GROUP BY action_lead_id
+		) AS a ON a.action_lead_id = l.lead_id
+		WHERE l.lead_date >= ?
+		  AND l.lead_date < DATE_ADD(?, INTERVAL 1 DAY)
+		GROUP BY COALESCE(NULLIF(l.lead_source, ''), 'EMP Leads')
+		ORDER BY grand_total DESC, lead_source ASC";
+
+		return $this->db->query($sql, array($sdate, $edate))->result();
+	}
+
 	public function total_leads_by_source_and_emp_result($emp_id, $lead_source, $sdate, $edate)
 	{
 		$data = $this->db->select('lead_id')
@@ -12481,6 +12517,14 @@ class Adminmodel extends CI_Model {
 		return $data->row();
 	}
 
+	/* Used before final submission so a claim header cannot exist without an item. */
+	public function count_cre_claim_items($action_id)
+	{
+		return $this->db->from('cre_claim_items')
+			->where('cci_action_id', $action_id)
+			->count_all_results();
+	}
+
 	public function view_cre_claim_single($action_id)
 	{
 		$data = $this->db->select('*')
@@ -17558,6 +17602,49 @@ class Adminmodel extends CI_Model {
 		return $data->result();
 	}
 
+	/* Active CREs/Field Executives as maintained in the HR employee panel. */
+	public function view_all_active_cre()
+	{
+		return $this->db->select('emp_id, emp_name')
+			->from('emp')
+			->where('emp_role', '10')
+			->where('emp_status', '1')
+			->order_by('emp_name', 'ASC')
+			->get()
+			->result();
+	}
+
+	/*
+	 * Ledger rows keep the claim, its assigned demo and the lead together.
+	 * approval_status accepts only: pending (same as Pending Claims) or
+	 * approved (same as Approved Claims). An empty value returns both.
+	 */
+	public function view_cre_claim_ledger($cre_id = null, $from_date = null, $to_date = null, $approval_status = null)
+	{
+		$this->db->select('cre_claim.*, emp.emp_name, lead_action.action_date AS assign_date, lead_action.action_time AS assign_time, lead_action.action_complete_time AS demo_complete_time, leads.lead_id, leads.own_name, leads.own_phone, leads.lead_address')
+			->from('cre_claim')
+			->join('emp', 'emp.emp_id = cre_claim.cre_claim_cre_id', 'left')
+			->join('lead_action', 'lead_action.action_id = cre_claim.cre_claim_action_id', 'left')
+			->join('leads', 'leads.lead_id = lead_action.action_lead_id', 'left');
+
+		if (!empty($cre_id)) {
+			$this->db->where('cre_claim.cre_claim_cre_id', $cre_id);
+		}
+		if (!empty($from_date)) {
+			$this->db->where('DATE(cre_claim.cre_claim_datetime) >=', $from_date);
+		}
+		if (!empty($to_date)) {
+			$this->db->where('DATE(cre_claim.cre_claim_datetime) <=', $to_date);
+		}
+		if ($approval_status === 'approved') {
+			$this->db->where('cre_claim.cre_claim_assign_approve', '1');
+		} elseif ($approval_status === 'pending') {
+			$this->db->where('cre_claim.cre_claim_assign_approve', '0');
+		}
+
+		return $this->db->order_by('cre_claim.cre_claim_datetime', 'DESC')->get()->result();
+	}
+
 	public function view_cre_complaint_claim_items($action_id)
 	{
 		$data = $this->db->select('*')
@@ -17565,6 +17652,53 @@ class Adminmodel extends CI_Model {
 						->where('cci_action_id', $action_id)
 						->get();
 		return $data->result();
+	}
+
+	/* Independent advances entered by Assign for a Field Executive / CRE. */
+	public function add_field_executive_advance($cre_id, $advance_date, $amount, $remark, $created_by)
+	{
+		return $this->db->insert('cre_field_executive_advance', array(
+			'cfea_cre_id' => $cre_id,
+			'cfea_date' => $advance_date,
+			'cfea_amount' => $amount,
+			'cfea_remark' => $remark,
+			'cfea_created_by' => $created_by,
+			'cfea_created_at' => date('Y-m-d H:i:s')
+		));
+	}
+
+	/* Date filters use the actual advance date so it aligns with ledger filters. */
+	public function view_field_executive_advances($cre_id = null, $from_date = null, $to_date = null)
+	{
+		if (empty($cre_id)) {
+			return array();
+		}
+		$this->db->select('cfea.*, emp.emp_name')
+			->from('cre_field_executive_advance AS cfea')
+			->join('emp', 'emp.emp_id = cfea.cfea_cre_id', 'left')
+			->where('cfea.cfea_cre_id', $cre_id);
+		if (!empty($from_date)) {
+			$this->db->where('cfea.cfea_date >=', $from_date);
+		}
+		if (!empty($to_date)) {
+			$this->db->where('cfea.cfea_date <=', $to_date);
+		}
+		return $this->db->order_by('cfea.cfea_date', 'DESC')->order_by('cfea.cfea_id', 'DESC')->get()->result();
+	}
+
+	/* Batch lookup used by ledger Excel exports to avoid one query per claim. */
+	public function view_cre_claim_items_by_action_ids($action_ids)
+	{
+		if (empty($action_ids)) {
+			return array();
+		}
+
+		return $this->db->select('*')
+			->from('cre_claim_items')
+			->where_in('cci_action_id', $action_ids)
+			->order_by('cci_action_id', 'ASC')
+			->get()
+			->result();
 	}
 
 	public function approve_cre_claim($cre_claim_id, $amount, $remark)

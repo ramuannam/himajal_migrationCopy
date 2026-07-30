@@ -91,7 +91,27 @@
                         </tr>
                       </thead>
                       <tbody>
-                        <?php if ($emp && $emp != 'all'): ?>
+                        <?php if (isset($dashboard_rows)): ?>
+                        <?php foreach ($dashboard_rows as $row): ?>
+                        <tr>
+                          <td><?= html_escape($row->lead_source) ?></td>
+                          <td><?= (int) $row->grand_total ?></td>
+                          <td><?= (int) $row->not_accepted ?></td>
+                          <td><?= (int) $row->demo_visited ?></td>
+                          <td><?= (int) $row->demo_pending ?></td>
+                          <td><?= (int) $row->closed ?></td>
+                          <td><?= (int) $row->sale_done ?></td>
+                          <td><?= (int) $row->follow_up_1 ?></td>
+                          <td><?= (int) $row->follow_up_2 ?></td>
+                          <td><?= (int) $row->follow_up_3 ?></td>
+                          <td><?= (int) $row->follow_up_4 ?></td>
+                          <td><?= (int) $row->follow_up_5 ?></td>
+                          <td><?= (int) $row->follow_up_6 ?></td>
+                          <td><?= (int) $row->follow_up_more_than_6 ?></td>
+                          <td><?= (int) $row->no_follow_up ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        <?php elseif ($emp && $emp != 'all'): ?>
                         <?php foreach ($adtype as $data ) { ?>
                         <?php $total_leads = $this->adminmodel->total_leads_by_source_and_emp($emp, $data->lead_source, $sdate, $edate); ?>
                         <?php if ($total_leads > 0): ?>

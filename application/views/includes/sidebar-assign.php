@@ -102,7 +102,7 @@
                            <li><a href="<?= base_url('assign/view_uploaded_leads') ?>">Assign CRE</a></li>
                         </ul>
                      </li>
-                     
+
                      <li>
                         <a href=""><i data-feather="archive"></i>
                         <span>Lead Source</span><i class="accordion-icon fa fa-angle-left"></i></a>
@@ -127,7 +127,13 @@
                         <ul class="sub-menu">
                            <li><a href="<?= base_url('assign/view_pending_claims') ?>">View Pending Claims</a></li>
                            <li><a href="<?= base_url('assign/view_approved_claims') ?>">View Approved Claims</a></li>
+						   <li><a href="<?= base_url('assign/field_executive_ledger') ?>">Ledger of Field Executive</a></li>
                         </ul>
+                     </li>
+
+                     <li>
+                        <a href="<?= base_url('assign/add_field_executive_advance') ?>"><i data-feather="dollar-sign"></i>
+                        <span>Add Field Executive Advance</span></a>
                      </li>
                      
                      
