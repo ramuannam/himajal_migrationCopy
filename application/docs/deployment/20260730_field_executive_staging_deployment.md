@@ -1,8 +1,8 @@
-# Field Executive staging deployment — 2026-07-30
+# Field Executive staging deployment - 2026-07-30
 
 ## Release
 
-- Feature commit: `9159916` — `Add field executive functionality`
+- Feature commit: `9159916` - `Add field executive functionality`
 - Feature branch: `local/staging-feature-field-executive`
 - Staging merge: merged into `local/staging` on 2026-07-30
 
@@ -18,6 +18,42 @@
 The Hostinger staging site is configured to deploy from the GitHub branch named
 `staging`. Pushing the merged `local/staging` branch to `origin/staging` triggers
 the staging deployment.
+
+## Commands used, in order
+
+The feature commit had already been created and pushed to the feature branch.
+The following commands were used to update staging. Run them from the repository
+root, `C:\xampp\htdocs\himajal_localdev`:
+
+```powershell
+# 1. Get the latest remote staging reference.
+git fetch origin staging
+
+# 2. Move from the feature branch to local staging.
+git switch local/staging
+
+# 3. Merge the exact Field Executive feature commit into staging.
+git merge --no-ff local/staging-feature-field-executive -m "Merge field executive feature into staging"
+
+# 4. Validate the deployed PHP files.
+php -l application/controllers/Assign.php
+php -l application/models/Adminmodel.php
+php -l application/views/assign/add_field_executive_advance.php
+php -l application/views/assign/field_executive_ledger.php
+php -l application/views/assign/lead_dashboard_emp.php
+php -l application/views/includes/sidebar-assign.php
+
+# 5. Commit this deployment record.
+git add application/docs/deployment/20260730_field_executive_staging_deployment.md
+git commit -m "Document field executive staging deployment"
+
+# 6. Push the local staging branch to GitHub's staging branch.
+# Hostinger staging auto-deploy then starts from this branch update.
+git push origin local/staging:staging
+```
+
+Use `git status` before each commit and push to confirm that only intended files
+are included. Do not use `git add .` while unrelated changes are present.
 
 ## Verification after deployment
 
