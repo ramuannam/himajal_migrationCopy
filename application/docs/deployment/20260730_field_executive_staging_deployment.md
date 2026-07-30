@@ -55,6 +55,26 @@ git push origin local/staging:staging
 Use `git status` before each commit and push to confirm that only intended files
 are included. Do not use `git add .` while unrelated changes are present.
 
+## Required staging database migration
+
+The Field Executive ledger requires the table
+`cre_field_executive_advance`. Git/Hostinger code deployment does not run SQL
+migrations automatically, so import this tracked migration once into the
+Hostinger staging database `u659646435_himajalstaging`:
+
+`application/docs/db_migrations/20260730_create_cre_field_executive_advance.sql`
+
+In Hostinger hPanel, open **Databases > phpMyAdmin**, select
+`u659646435_himajalstaging`, choose **Import**, select that SQL file, and click
+**Import/Go**. The statement uses `CREATE TABLE IF NOT EXISTS`, so it is safe to
+run again. Do not import it into the production database while testing staging.
+
+Confirm the result with:
+
+```sql
+SHOW TABLES LIKE 'cre_field_executive_advance';
+```
+
 ## Verification after deployment
 
 1. Open the Hostinger staging site and sign in with an authorized assignment user.
